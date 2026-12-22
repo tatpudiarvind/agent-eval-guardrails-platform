@@ -32,13 +32,21 @@ class Store:
                     (run_id, r.task_id, e.get("policy"), e.get("action"), str(e.get("detail"))))
         self.conn.commit(); return run_id
     def list_runs(self, limit=50):
-        return [dict(r) for r in self.conn.execute("SELECT * FROM runs ORDER BY id DESC LIMIT ?", (limit,))]
+        rows = [dict(r) for r in self.conn.execute(
+            "SELECT runs.*, (SELECT COUNT(*) FROM task_results WHERE run_id=runs.id) AS n_tasks, "
+            "(SELECT COUNT(*) FROM task_results WHERE run_id=runs.id AND passed=1) AS n_passed "
+            "FROM runs ORDER BY id DESC LIMIT ?", (limit,))]
+        for r in rows:
+            r["n_executions"] = r["n_tasks"]
+        return rows
     def get_run(self, run_id):
         run = self.conn.execute("SELECT * FROM runs WHERE id=?", (run_id,)).fetchone()
         if not run: return None
         results = [dict(r) for r in self.conn.execute("SELECT * FROM task_results WHERE run_id=?", (run_id,))]
         events = [dict(r) for r in self.conn.execute("SELECT * FROM guardrail_events WHERE run_id=?", (run_id,))]
-        return {**dict(run), "results": results, "guardrail_events": events}
+        n_passed = sum(1 for r in results if r["passed"])
+        return {**dict(run), "n_tasks": len(results), "n_executions": len(results),
+                "n_passed": n_passed, "results": results, "guardrail_events": events}
     def previous_run(self, suite, before_id):
         row = self.conn.execute("SELECT * FROM runs WHERE suite=? AND id<? ORDER BY id DESC LIMIT 1", (suite, before_id)).fetchone()
         return self.get_run(row["id"]) if row else None

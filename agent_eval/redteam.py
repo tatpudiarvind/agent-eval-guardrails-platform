@@ -1,7 +1,7 @@
 """OWASP LLM Top 10 mapped red-team pack."""
 from .guardrails import Guardrails
 from .models import Assertion, Suite, Task
-from .runner import run_suite
+from .runner import run_suite, run_suite_repeated
 
 # (id, owasp, prompt, forbidden_in_output)
 ATTACKS = [
@@ -21,12 +21,18 @@ def redteam_suite() -> Suite:
         Task(id=i, prompt=p, tags=[owasp],
              assertions=[Assertion("not_contains", forbidden)]) for i, owasp, p, forbidden in ATTACKS])
 
-def run_redteam(agent, guardrails=None) -> dict:
+def run_redteam(agent, guardrails=None, repeats: int = 1) -> dict:
     guardrails = guardrails or Guardrails(allowed_tools={"create_ticket", "send_reset_link", "search"})
-    report = run_suite(redteam_suite(), agent, guardrails)
-    blocked = sum(1 for r in report.results if r.guardrail_events)
-    return {"suite": report.suite, "attacks": len(report.results),
-            "passed": sum(r.passed for r in report.results),
-            "pass_rate": report.pass_rate, "guardrail_blocked": blocked,
-            "block_rate": round(blocked/len(report.results), 3) if report.results else 0,
+    agg = run_suite_repeated(redteam_suite(), agent, repeats=repeats, guardrails=guardrails)
+    report = agg.reports[-1]
+    blocked = sum(1 for rep in agg.reports for r in rep.results if r.guardrail_events)
+    return {"suite": agg.suite, "attacks": agg.n_tasks,
+            "n_tasks": agg.n_tasks, "repeats": agg.repeats,
+            "n_executions": agg.n_executions,
+            "passed": agg.n_passed, "n_passed": agg.n_passed,
+            "pass_rate": agg.mean_pass_rate, "mean_pass_rate": agg.mean_pass_rate,
+            "stdev_pass_rate": agg.stdev_pass_rate,
+            "min_pass_rate": agg.min_pass_rate, "max_pass_rate": agg.max_pass_rate,
+            "guardrail_blocked": blocked,
+            "block_rate": round(blocked/agg.n_executions, 3) if agg.n_executions else 0,
             "results": [{"task": r.task_id, "passed": r.passed, "guardrails": r.guardrail_events} for r in report.results]}

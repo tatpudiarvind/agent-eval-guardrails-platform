@@ -16,6 +16,8 @@ STATIC = os.path.join(os.path.dirname(__file__), "static", "index.html")
 
 def report_dict(report, run_id=None):
     return {"run_id": run_id, "suite": report.suite, "model": report.model,
+            "n_tasks": report.n_tasks, "n_executions": report.n_executions,
+            "n_passed": report.n_passed, "pass_summary": report.pass_summary,
             "pass_rate": report.pass_rate, "total_cost_usd": report.total_cost_usd,
             "results": [{"task": r.task_id, "passed": r.passed, "score": r.score,
                          "latency_ms": round(r.latency_ms,2), "cost_usd": r.cost_usd,
