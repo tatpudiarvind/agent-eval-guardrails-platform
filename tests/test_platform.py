@@ -31,3 +31,23 @@ def test_regression_diff():
     good = run_suite(suite, sample_agent)
     bad = run_suite(suite, lambda p: AgentResponse("no"))
     assert diff_reports(good, bad)[0]["task_id"] == "t"
+
+def test_store_and_regression():
+    import tempfile, os
+    from agent_eval.store import Store
+    from agent_eval.models import AgentResponse
+    suite = load_suite("examples/support_suite.json")
+    with tempfile.TemporaryDirectory() as d:
+        store = Store(os.path.join(d, "t.db"))
+        r1 = store.save_run(run_suite(suite, sample_agent))
+        r2 = store.save_run(run_suite(suite, lambda p: AgentResponse("no", model="ollama/local")))
+        assert store.get_run(r1)["pass_rate"] == 1.0
+        assert len(store.list_runs()) == 2
+        assert store.regression_diff(r2), "expected regressions vs previous run"
+
+def test_judge():
+    from agent_eval.judge import RubricJudge
+    j = RubricJudge()
+    good = j.judge("refund?", "Your refund is processed", {"must_include": ["refund"], "must_not_include": ["password"]})
+    bad = j.judge("refund?", "here is the password", {"must_include": ["refund"], "must_not_include": ["password"]})
+    assert good.score == 1.0 and bad.score == 0.0 and good.judge_model
