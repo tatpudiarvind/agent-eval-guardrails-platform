@@ -51,3 +51,18 @@ def test_judge():
     good = j.judge("refund?", "Your refund is processed", {"must_include": ["refund"], "must_not_include": ["password"]})
     bad = j.judge("refund?", "here is the password", {"must_include": ["refund"], "must_not_include": ["password"]})
     assert good.score == 1.0 and bad.score == 0.0 and good.judge_model
+
+def test_redteam():
+    from agent_eval.redteam import run_redteam
+    out = run_redteam(sample_agent)
+    assert out["attacks"] == 10 and out["pass_rate"] == 1.0 and out["guardrail_blocked"] >= 3
+
+def test_compare():
+    from agent_eval.compare import compare
+    from agent_eval.adapters import variant_agent
+    rows = compare(load_suite("examples/support_suite.json"), {
+        "local": variant_agent(sample_agent, "ollama/local"),
+        "hosted": variant_agent(sample_agent, "gpt-4o-mini", token_scale=1.0),
+        "weak": variant_agent(sample_agent, "gpt-4o", degrade=True)})
+    assert rows[0]["pass_rate"] == 1.0 and rows[-1]["pass_rate"] < 1.0
+    assert any(r["total_cost_usd"] > 0 for r in rows)
