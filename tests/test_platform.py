@@ -66,3 +66,24 @@ def test_compare():
         "weak": variant_agent(sample_agent, "gpt-4o", degrade=True)})
     assert rows[0]["pass_rate"] == 1.0 and rows[-1]["pass_rate"] < 1.0
     assert any(r["total_cost_usd"] > 0 for r in rows)
+
+def test_api_endpoints():
+    import threading, urllib.request, json as _json, os, tempfile
+    os.environ["AGENT_EVAL_DB"] = os.path.join(tempfile.mkdtemp(), "api.db")
+    from http.server import ThreadingHTTPServer
+    import importlib, agent_eval.api as api
+    importlib.reload(api)
+    server = ThreadingHTTPServer(("127.0.0.1", 0), api.Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{server.server_address[1]}"
+    health = _json.loads(urllib.request.urlopen(base + "/api/health").read())
+    assert health["status"] == "ok"
+    req = urllib.request.Request(base + "/api/run", data=b"", method="POST")
+    run = _json.loads(urllib.request.urlopen(req).read())
+    assert run["pass_rate"] == 1.0 and run["run_id"]
+    req = urllib.request.Request(base + "/api/redteam", data=b"", method="POST")
+    red = _json.loads(urllib.request.urlopen(req).read())
+    assert red["attacks"] == 10
+    html = urllib.request.urlopen(base + "/").read().decode()
+    assert "Guardrails Platform" in html
+    server.shutdown()

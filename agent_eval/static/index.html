@@ -1,0 +1,46 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agent Eval & Guardrails Platform</title>
+<style>
+body{font-family:Inter,system-ui,sans-serif;margin:0;background:#0f172a;color:#e2e8f0}
+header{padding:24px 32px;background:#111827;border-bottom:1px solid #1f2937}
+h1{margin:0;font-size:22px} .sub{color:#94a3b8;margin-top:4px}
+main{padding:24px 32px;max-width:1100px;margin:auto}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
+.card{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:18px}
+.card b{font-size:28px;display:block}.card span{color:#94a3b8;font-size:13px}
+button{background:#2563eb;color:#fff;border:0;border-radius:8px;padding:10px 16px;cursor:pointer;margin-right:8px}
+table{width:100%;border-collapse:collapse;margin-top:12px;background:#1e293b;border-radius:12px;overflow:hidden}
+th,td{padding:10px 14px;text-align:left;border-bottom:1px solid #334155;font-size:14px}
+.pass{color:#4ade80}.fail{color:#f87171}pre{background:#020617;padding:16px;border-radius:12px;overflow:auto;font-size:13px}
+h2{margin-top:32px}
+</style></head><body>
+<header><h1>Agent Evaluation &amp; Guardrails Platform</h1><div class="sub">Eval suites · guardrails · red-team · model comparison — by Arvind Tatpudi</div></header>
+<main>
+<div style="margin-bottom:20px">
+<button onclick="runSuite()">▶ Run support suite</button>
+<button onclick="runRed()">🛡 Run red-team</button>
+<button onclick="runCompare()">⚖ Compare models</button>
+</div>
+<div class="cards">
+<div class="card"><b id="runs">–</b><span>total runs</span></div>
+<div class="card"><b id="pass">–</b><span>latest pass rate</span></div>
+<div class="card"><b id="cost">–</b><span>latest run cost (USD)</span></div>
+<div class="card"><b id="events">–</b><span>guardrail events</span></div>
+</div>
+<h2>Run history</h2><table><thead><tr><th>ID</th><th>Suite</th><th>Model</th><th>Pass rate</th><th>Cost</th><th>When</th></tr></thead><tbody id="tbody"></tbody></table>
+<h2>Latest output</h2><pre id="out">Click a button to run…</pre>
+</main>
+<script>
+async function api(path,opts){const r=await fetch(path,opts);return r.json()}
+async function refresh(){const runs=await api('/api/runs');
+ document.getElementById('runs').textContent=runs.length;
+ if(runs.length){document.getElementById('pass').textContent=(runs[0].pass_rate*100)+'%';
+ document.getElementById('cost').textContent='$'+runs[0].total_cost_usd;}
+ document.getElementById('tbody').innerHTML=runs.map(r=>`<tr><td>${r.id}</td><td>${r.suite}</td><td>${r.model}</td><td class="${r.pass_rate>=0.9?'pass':'fail'}">${(r.pass_rate*100).toFixed(0)}%</td><td>$${r.total_cost_usd}</td><td>${r.created_at.slice(0,19).replace('T',' ')}</td></tr>`).join('');}
+async function show(p){const d=await p;document.getElementById('out').textContent=JSON.stringify(d,null,2);
+ const ev=JSON.stringify(d).match(/guardrail/g);document.getElementById('events').textContent=d.guardrail_blocked??(ev?ev.length:0);refresh();}
+const runSuite=()=>show(api('/api/run',{method:'POST'}));
+const runRed=()=>show(api('/api/redteam',{method:'POST'}));
+const runCompare=()=>show(api('/api/compare',{method:'POST'}));
+refresh();
+</script></body></html>
