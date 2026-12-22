@@ -1,0 +1,7 @@
+services:
+  agent-eval:
+    build: .
+    ports: ["8000:8000"]
+    environment: {AGENT_EVAL_DB: /data/agent_eval.db}
+    volumes: ["eval-data:/data"]
+volumes: {eval-data: {}}
