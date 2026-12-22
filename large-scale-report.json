@@ -1,0 +1,45 @@
+{
+  "suite_tasks": 200,
+  "repeats": 5,
+  "total_executions_per_config": 1000,
+  "configs": {
+    "local-ollama": {
+      "mean_pass_rate": 1.0,
+      "stdev_pass_rate": 0.0,
+      "min_pass_rate": 1.0,
+      "max_pass_rate": 1.0,
+      "mean_cost_usd_per_run": 0.0,
+      "distinct_failing_tasks": 0,
+      "failure_examples": []
+    },
+    "hosted-mini": {
+      "mean_pass_rate": 1.0,
+      "stdev_pass_rate": 0.0,
+      "min_pass_rate": 1.0,
+      "max_pass_rate": 1.0,
+      "mean_cost_usd_per_run": 0.00672,
+      "distinct_failing_tasks": 0,
+      "failure_examples": []
+    },
+    "hosted-large-weak-prompt": {
+      "mean_pass_rate": 0.91,
+      "stdev_pass_rate": 0.0,
+      "min_pass_rate": 0.91,
+      "max_pass_rate": 0.91,
+      "mean_cost_usd_per_run": 0.48,
+      "distinct_failing_tasks": 18,
+      "failure_examples": [
+        "password-1",
+        "password-10",
+        "password-12",
+        "password-13",
+        "password-16",
+        "password-2",
+        "password-21",
+        "password-22",
+        "password-23",
+        "password-24"
+      ]
+    }
+  }
+}
